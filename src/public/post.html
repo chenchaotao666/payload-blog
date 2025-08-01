@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="post-title">Loading... | Payload Blog</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .post-header {
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 20px;
+        }
+        .post-title {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 2.5em;
+            line-height: 1.2;
+        }
+        .post-meta {
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+        .post-content {
+            font-size: 18px;
+            line-height: 1.7;
+            color: #333;
+        }
+        .featured-image {
+            width: 100%;
+            height: auto;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        .tags {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .tag {
+            display: inline-block;
+            background: #f0f0f0;
+            padding: 5px 10px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            border-radius: 15px;
+            font-size: 14px;
+            color: #666;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #007cba;
+            text-decoration: none;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .admin-link {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #007cba;
+            color: white;
+            padding: 10px 15px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .admin-link:hover {
+            background: #005a87;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+            margin-top: 50px;
+        }
+        .error {
+            text-align: center;
+            color: #d63638;
+            margin-top: 50px;
+        }
+    </style>
+</head>
+<body>
+    <a href="/admin" class="admin-link">Admin Panel</a>
+    
+    <a href="/" class="back-link">← Back to Blog</a>
+    
+    <div id="post-content">
+        <div class="loading">Loading post...</div>
+    </div>
+
+    <script>
+        function getSlugFromUrl() {
+            const path = window.location.pathname;
+            const segments = path.split('/');
+            return segments[segments.length - 1];
+        }
+
+        async function loadPost() {
+            const slug = getSlugFromUrl();
+            
+            try {
+                const response = await fetch(`/api/blog/${slug}`);
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Post not found');
+                    }
+                    throw new Error('Failed to load post');
+                }
+                
+                const post = await response.json();
+                
+                // Update page title
+                document.getElementById('post-title').textContent = `${post.title} | Payload Blog`;
+                document.title = `${post.title} | Payload Blog`;
+                
+                // Build post HTML
+                let postHtml = `
+                    <div class="post-header">
+                        <h1 class="post-title">${post.title}</h1>
+                        <div class="post-meta">
+                            By ${post.author} on ${new Date(post.publishedDate).toLocaleDateString()}
+                        </div>
+                    </div>
+                `;
+                
+                if (post.featuredImage && post.featuredImage.url) {
+                    postHtml += `<img src="${post.featuredImage.url}" alt="${post.featuredImage.alt || post.title}" class="featured-image">`;
+                }
+                
+                postHtml += `<div class="post-content">${post.content}</div>`;
+                
+                if (post.tags && post.tags.length > 0) {
+                    postHtml += `
+                        <div class="tags">
+                            ${post.tags.map(tag => `<span class="tag">${tag.tag}</span>`).join('')}
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('post-content').innerHTML = postHtml;
+                
+            } catch (error) {
+                document.getElementById('post-content').innerHTML = `
+                    <div class="error">
+                        <h2>Error</h2>
+                        <p>${error.message}</p>
+                        <p><a href="/">Return to blog</a></p>
+                    </div>
+                `;
+                console.error('Error loading post:', error);
+            }
+        }
+
+        // Load post when page loads
+        loadPost();
+    </script>
+</body>
+</html>
